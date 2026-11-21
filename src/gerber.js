@@ -121,42 +121,56 @@ function fillShape(shape, color, opacity) {
   return shape.replace("<path", `<path fill="${color}"${opacityAttr}`)
 }
 
-// Copper, solder mask, and silk from the top side, clipped to the real
-// outline when the edge cuts close. The edge-cuts geometry is stroked on
-// top so the board is not just its bounding box.
+// Copper, solder mask, silk, and drills from the top side, clipped to the real
+// outline when the edge cuts close. Tracespace fragments rely on default
+// stroke-width="0" so only explicit stroke-width paths (traces/silk lines)
+// are stroked, and filled pads/glyphs do not inherit SVG's 1-unit stroke.
 function composeBoard(plotResult) {
   const frag = renderFragments(plotResult)
   const byId = frag.svgFragmentsById
   const join = (ids) => ids.map((id) => byId[id] ?? "").join("")
   const outlineIds = plotResult.layers.filter((layer) => layer.type === "outline").map((layer) => layer.id)
+  const drillIds = plotResult.layers.filter((layer) => layer.type === "drill").map((layer) => layer.id)
   const outlineTree = outlineIds.map((id) => plotResult.plotTreesById[id]).find((tree) => viewBoxOfTree(tree))
   const viewBox = viewBoxOfTree(outlineTree) ?? frag.boardShapeRenderFragment.viewBox
   const shape = frag.boardShapeRenderFragment.svgFragment
   const { copper, solderMask, silkScreen } = frag.topLayers
   const [vx, vy, vw, vh] = viewBox
+  const copperMarkup = join(copper)
+  const maskMarkup = join(solderMask)
+  const silkMarkup = join(silkScreen)
+  const drillMarkup = join(drillIds)
 
   let body = ""
   if (shape) {
     body += `<defs><clipPath id="pcb-edge">${shape}</clipPath>`
-    if (join(solderMask)) {
-      body += `<mask id="pcb-mask"><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#fff"/>`
-      body += `${paint(join(solderMask), "#000")}</mask>`
+    if (maskMarkup) {
+      body += `<mask id="pcb-mask" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}"><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#fff"/>`
+      body += `${paint(maskMarkup, "#000")}</mask>`
     }
-    body += `</defs><g clip-path="url(#pcb-edge)">`
+    if (drillMarkup) {
+      body += `<mask id="pcb-drill" maskUnits="userSpaceOnUse" x="${vx}" y="${vy}" width="${vw}" height="${vh}"><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="#fff"/>`
+      body += `${paint(drillMarkup, "#000")}</mask>`
+    }
+    body += `</defs><g clip-path="url(#pcb-edge)"${drillMarkup ? ' mask="url(#pcb-drill)"' : ""}>`
     body += fillShape(shape, "#163d28")
-    body += paint(join(copper), "#d4922a")
-    if (join(solderMask)) body += `<g mask="url(#pcb-mask)">${fillShape(shape, "#1f7a45", "0.92")}</g>`
-    body += paint(join(silkScreen), "#f6f1e4")
+    body += paint(copperMarkup, "#d4922a")
+    if (maskMarkup) {
+      body += `<g mask="url(#pcb-mask)">${fillShape(shape, "#1f7a45", "0.86")}${paint(silkMarkup, "#f6f1e4")}</g>`
+    } else {
+      body += paint(silkMarkup, "#f6f1e4")
+    }
     body += `</g>`
   } else {
-    body += paint(join(copper), "#d4922a")
-    body += paint(join(solderMask), "#1f7a45")
-    body += paint(join(silkScreen), "#3f3a34")
+    body += paint(copperMarkup, "#d4922a")
+    body += paint(maskMarkup, "#1f7a45")
+    body += paint(silkMarkup, "#3f3a34")
   }
-  body += `<g fill="none" stroke="#1c1917" stroke-linejoin="round" stroke-linecap="round">${join(outlineIds)}</g>`
+  body += `<g fill="none" stroke="#1c1917">${join(outlineIds)}</g>`
 
+  const wrapped = `<g stroke-width="0" stroke-linecap="round" stroke-linejoin="round" fill-rule="evenodd" clip-rule="evenodd">${body}</g>`
   return {
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(" ")}">${body}</svg>`,
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox.join(" ")}">${wrapped}</svg>`,
     viewBox,
   }
 }

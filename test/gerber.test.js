@@ -59,6 +59,8 @@ describe("gerbers", () => {
     expect(board.svg).toContain('fill="#1f7a45"')
     expect(board.svg).toContain('fill="#f6f1e4"')
     expect(board.svg).toContain('stroke="#1c1917"')
+    expect(board.svg).toContain('stroke-width="0"')
+    expect(board.svg).toContain('fill-rule="evenodd"')
     expect(board.svg).toContain('d="M0 0L30 0L30 -20L0 -20L0 0"')
     expect(board.layers).toHaveLength(4)
   })

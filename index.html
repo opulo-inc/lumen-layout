@@ -40,7 +40,7 @@
     <h1>LumenPnP Config Tool</h1>
     <p class="sub">This tool helps you determine what you need to run your job on a LumenPnP.</p>
     <ul class="sub">
-      <li>Input the number of parts for each tape width from your BoM.</li>
+      <li>Upload a BoM from your ECAD software, or input the number of parts for each tape width from your BoM manually. We have a part databse we compare it against to try to pick which tape width is most likely for your parts. It's based on LCSC's library, so having part numbers from that library in a column in your BoM will help the match work best. Check the auto-match after import and edit the tape widths as needed.</li>
       <li>Use a lot of some parts? Set a priority to make sure they're in an auto feeder.</li>
       <li>Rearrange strip feeders in the machine's work area.</li>
       <li>Need a custom IC tray? Generate a 3D printable one using our <a href="https://tray.opulo.io/" target="_blank">web tool</a>.</li>
@@ -49,6 +49,35 @@
     </ul>
 
     <div class="sec">Parts</div>
+
+    <div id="bom-import">
+      <label for="bom-file">Import BOM (CSV, TSV, XLSX, or KiCad XML)</label>
+      <input type="file" id="bom-file" accept=".csv,.tsv,.txt,.xlsx,.xml,.xls">
+      <div id="bom-colmap" class="bom-colmap" hidden>
+        <div>
+          <label for="bom-col-mfr">Part number (MFR) column</label>
+          <select id="bom-col-mfr"></select>
+        </div>
+        <div>
+          <label for="bom-col-lcsc">LCSC column (optional)</label>
+          <select id="bom-col-lcsc"></select>
+        </div>
+        <div class="bom-col-wide">
+          <label for="bom-col-fp">Footprint / package column (optional)</label>
+          <select id="bom-col-fp"></select>
+        </div>
+        <label class="bom-header-toggle">
+          <input type="checkbox" id="bom-has-header" checked>
+          First row is header
+        </label>
+      </div>
+      <p id="bom-status"></p>
+      <p id="bom-notes" hidden></p>
+      <details id="bom-panel" hidden>
+        <summary id="bom-summary">BOM lines</summary>
+        <div id="bom-list"></div>
+      </details>
+    </div>
 
     <div class="tape">
       <div class="tape-name">8mm</div>

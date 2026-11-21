@@ -6,6 +6,7 @@ import { loadBoard } from "./gerber.js"
 import { boardFootprint, clampBoard, initialBoardPosition } from "./board.js"
 import { createStage } from "./view.js"
 import { planWidePacks, productUrl } from "./shop.js"
+import { initBomUi } from "./bomUi.js"
 
 const state = {
   powered: null,
@@ -162,6 +163,8 @@ async function loadFiles(files) {
   }
 }
 
+const syncPriority = {}
+
 for (const width of WIDTHS) {
   const qty = document.getElementById(`qty-${width}`)
   const prio = document.getElementById(`prio-${width}`)
@@ -172,6 +175,7 @@ for (const width of WIDTHS) {
     const fill = max > 0 ? (Number(prio.value) / max) * 100 : 0
     prio.style.setProperty("--fill", `${fill}%`)
   }
+  syncPriority[width] = sync
   prio.addEventListener("input", () => {
     sync()
     calculate()
@@ -194,6 +198,22 @@ for (const width of WIDTHS) {
   })
   sync()
 }
+
+initBomUi({
+  onTotalsChange(counts, { resetPriority }) {
+    for (const width of WIDTHS) {
+      const qty = document.getElementById(`qty-${width}`)
+      const prio = document.getElementById(`prio-${width}`)
+      const total = Math.max(0, Math.floor(Number(counts[width]) || 0))
+      qty.value = String(total)
+      prio.max = String(total)
+      if (resetPriority) prio.value = "0"
+      else if (Number(prio.value) > total) prio.value = String(total)
+      syncPriority[width]()
+    }
+    calculate()
+  },
+})
 document.getElementById("fit-view").addEventListener("click", () => stage.fit())
 document.getElementById("rotate-board").addEventListener("click", () => {
   if (!state.board) return
