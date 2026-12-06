@@ -128,6 +128,7 @@ function renderBom() {
     </div>
     ${missingHtml}
     <a id="cart-link" target="_blank" rel="noreferrer" href="${shop.cart}${cart.join(",")}"><button class="primary" type="button">Add to cart</button></a>
+    <p id="packages-link"><a href="https://www.opulo.io/pages/packages" target="_blank" rel="noreferrer">Or browse ready-made Lumen packages</a></p>
   `
 }
 

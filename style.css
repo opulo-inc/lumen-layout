@@ -472,7 +472,8 @@ a:hover {
 }
 
 #order > #unallocated,
-#order > #cart-link {
+#order > #cart-link,
+#order > #packages-link {
     grid-column: 1 / -1;
 }
 
@@ -502,6 +503,12 @@ a:hover {
 #cart-link {
     display: block;
     text-decoration: none;
+}
+
+#packages-link {
+    margin: 8px 0 0;
+    text-align: center;
+    font-size: 12px;
 }
 
 #info {
